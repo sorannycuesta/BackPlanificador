@@ -5,6 +5,7 @@ import com.planificador.tareas.repository.TaskRepository;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
 
@@ -37,6 +38,7 @@ public class TaskController {
 
     // 3. Actualizar una tarea existente (PUT /api/tasks/{id})
     @PutMapping("/{id}")
+    @Transactional // buscar y guardar en la misma transacción y la misma conexión
     public ResponseEntity<Task> updateTask(@PathVariable Long id, @Valid @RequestBody Task taskDetails) {
         Task existingTask = taskRepository.findById(id)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "La tarea no existe"));
@@ -55,10 +57,10 @@ public class TaskController {
     // 4. Eliminar una tarea (DELETE /api/tasks/{id})
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> deleteTask(@PathVariable Long id) {
-        if (!taskRepository.existsById(id)) {
+        // Una sola consulta a la base de datos (antes eran tres)
+        if (taskRepository.deleteTaskById(id) == 0) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "La tarea no existe");
         }
-        taskRepository.deleteById(id);
         return ResponseEntity.noContent().build();
     }
 }
